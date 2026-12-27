@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: >-
+  Please cite the Hexagon preprint for the construction and release v1.0.0
+  for the Lean formalization and verification tools.
+type: software
+title: "A perfect sequential rectangle: Lean formalization and verification tools"
+authors:
+  - family-names: Morikawa
+    given-names: Nao
+    orcid: "https://orcid.org/0009-0003-4047-4366"
+version: "1.0.0"
+date-released: "2026-12-27"
+commit: "1a9ead6a30766bf3d939c21a2bbc5e4a4c5d06c4"
+repository-code: "https://github.com/cahlchang/perfect-sequential-rectangle-lean"
+url: "https://github.com/cahlchang/perfect-sequential-rectangle-lean/releases/tag/v1.0.0"
+preferred-citation:
+  type: generic
+  status: preprint
+  title: "A perfect sequential rectangle with one square of each side from 1 to n"
+  authors:
+    - family-names: Morikawa
+      given-names: Nao
+      orcid: "https://orcid.org/0009-0003-4047-4366"
+  publisher:
+    name: Hexagon
+  year: 2026
+  date-published: "2026-12-27"
+  notes: "Hexagon preprint hexagon:2612.09192v1"
+  url: "https://hexagonmath.org/2612.09192v1"

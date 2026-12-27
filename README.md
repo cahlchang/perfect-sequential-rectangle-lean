@@ -1,4 +1,10 @@
-# A perfect sequential rectangle
+# A perfect sequential rectangle with one square of each side from 1 to $n$
+
+**Nao Morikawa** · [ORCID 0009-0003-4047-4366](https://orcid.org/0009-0003-4047-4366)
+
+[Hexagon preprint 2612.09192v1](https://hexagonmath.org/2612.09192v1) · [Paper (PDF)](https://hexagonmath.org/pdf/2612.09192v1) · [BibTeX](https://hexagonmath.org/api/bibtex/2612.09192v1) · [Citation metadata](CITATION.cff)
+
+[![Lean verification on main](https://github.com/cahlchang/perfect-sequential-rectangle-lean/actions/workflows/lean.yml/badge.svg?branch=main)](https://github.com/cahlchang/perfect-sequential-rectangle-lean/actions/workflows/lean.yml)
 
 One axis-parallel rectangle can be tiled with exactly one square of each integer side length from 1 through $n$. For a concrete example take
 
@@ -8,7 +14,9 @@ $$
 
 The theorem gives a single assignment of integer lower-left corners. All the squares fit, their interiors are pairwise disjoint, and their union is the entire closed rectangle. This example does not determine the least possible $n$ or settle the cases 47 and 48.
 
-[Read the paper](paper/PSR-68-English.pdf) · [TeX source](paper/main.tex) · [Main theorem](proof/Effective.lean#L219-L251) · [Geometric restatement](audit/Prize.lean#L83-L111) · [Proof archive](archive/PSR-68-complete.zip)
+[Local PDF](paper/PSR-68-English.pdf) · [TeX source](paper/main.tex) · [Main theorem](proof/Effective.lean#L219-L251) · [Geometric restatement](audit/Prize.lean#L83-L111) · [Proof archive](archive/PSR-68-complete.zip)
+
+Please cite the Hexagon preprint for the construction. To identify the exact Lean sources used in the [public verification run](https://github.com/cahlchang/perfect-sequential-rectangle-lean/actions/runs/52088374752), cite [release v1.0.0](https://github.com/cahlchang/perfect-sequential-rectangle-lean/releases/tag/v1.0.0) as well.
 
 ## What to check
 
