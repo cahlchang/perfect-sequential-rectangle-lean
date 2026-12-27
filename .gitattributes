@@ -1,0 +1,4 @@
+# Preserve the exact bytes of the manuscripts, tables and proof manifests.
+* -text
+*.zip binary
+*.pdf binary

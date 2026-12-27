@@ -1,0 +1,1094 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,booktabs}
+\usepackage[textwidth=440pt,top=27mm,bottom=29mm,headheight=14pt]{geometry}
+\usepackage{xcolor}
+\definecolor{ink}{RGB}{17,66,87}
+\usepackage[colorlinks=true,allcolors=ink,bookmarksnumbered=true]{hyperref}
+\hypersetup{pdftitle={A perfect sequential rectangle with one square of each side from 1 to n},pdfauthor={},pdfsubject={Tilings and discrete geometry}}
+\urlstyle{same}
+\setlength{\parindent}{1.25em}
+\setlength{\parskip}{2pt plus .5pt}
+\setlength{\emergencystretch}{2.2em}
+\widowpenalty=9000
+\clubpenalty=9000
+\raggedbottom
+\pagestyle{myheadings}
+\markright{\small\scshape A perfect sequential rectangle}
+\renewcommand{\arraystretch}{1.13}
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\Large\bfseries\color{ink} A perfect sequential rectangle\\[3pt]with one square of each side from 1 to $n$\par}
+
+\end{center}
+\begin{abstract}
+Can the squares of sides $1,2,\ldots,n$, one of each, tile a single rectangle? We give an explicit example. For $m=2^{1000000}$ and $n=3m^2$, the rectangle has width $m(n+1)$ and height $m(2n+1)/2$. All vertices have integer coordinates. We first reserve a set of square sizes to fill the gaps left by packing the other squares. A flow with integer constraints assigns the required area to the reserves, and exchanges between rectangles realize that flow without disturbing the packing. The construction uses 24 small dissections and 8,103 cuts specified by finite rules. The existence theorem has been formalized in Lean 4.37.1.
+\end{abstract}
+\begin{center}\small
+\textit{MSC 2020}\quad 05B45, 52C20, 68V15
+\end{center}
+
+\section{A specific example}
+
+Let $S(n)=1^2+2^2+\cdots+n^2=n(n+1)(2n+1)/6$. A tiling in this paper uses exactly one square of each integer side $1,\ldots,n$, with sides parallel to the axes and vertices at integer coordinates. Proper subrectangles are allowed. This is the problem posed by Ed Pegg Jr.~\cite{pegg,trial}. The term \emph{perfect} refers to distinct side lengths. The rectangle need not be simple.
+
+\textbf{Theorem.} A tiling exists for the following integers.
+\[
+ m=2^{1\,000\,000}, \qquad n=3m^2,\qquad
+ W=m(n+1),\qquad H=m(2n+1)/2 .
+\]
+In particular $W-H=m/2>0$ and $WH=S(n)$. The number of squares is an integer with 602,061 decimal digits. Neither minimality nor a result for 47 or 48 squares is asserted.
+
+The proof gives a finite prescription. The full list of coordinates is too long to print. Section 6 includes the entire dissection table, consisting of 24 lists of 27 sides each. The other finite input, in Section 7, is a short calculation involving 8,103 distinct primes below 786,433. Section 17.1 specifies choices. Section 18 gives a second placement in which all but a fraction less than $2^{-4930}$ of the squares have direct coordinate formulas. The remaining squares are also placed by the proof.
+
+\paragraph{Related work.}
+The one-rectangle requirement is essential. Sinity~\cite{disjoint} proves that for every sufficiently large $n$ the squares can be partitioned into at least two groups, each of which tiles a rectangle. Another result~\cite{sizes} allows additional, larger squares in a finite tiling. Here all $n$ squares must fit in the same rectangle, with no extra tiles. For $n=24$ even the area-compatible $70\times70$ square is impossible~\cite{sgall}. Minimum unused area in a containing rectangle is studied in~\cite{oeis}.
+
+\section{Strategy and units}
+
+We must fit every square, including the ones used to fill gaps. Choose in advance all the sizes that will fill the gaps. Set aside a number of rectangular spaces for those same squares, initially too small in total. What we save is exactly the area that will be left vacant around the other squares.
+
+A stock consists of many small rectangles, each already tiled by different squares. It has a fixed part in which pieces may be rearranged, and a flexible area that may be distributed among other places. We make stocks at many scales. Scaling a stock by $t$ makes its flexible area assignable in multiples of $t^2$. We split gaps so that each resulting rectangle can be given to at least one stock. The total area is correct but individual stocks may have too much or too little work. An integer flow and four-rectangle exchanges eliminate each discrepancy, respecting all the divisibility and size conditions.
+
+Rectangles are half open, including the lower and left sides. Take closures at the end. Throughout, $\log$ is base two and $\ln$ is natural. For the estimates write
+\[
+ E(a)=2^a.
+\]
+An entry $a$ in a table of upper exponents means a strict upper bound $E(a)$. The principal parameters are as follows.
+
+\begin{center}\small\begin{tabular}{@{}lc@{}}\toprule
+Purpose & Definition \\
+\midrule
+Levels & $d_0=188000,\quad d_1=395000,\quad d_0\le i\le d_1$ \\
+Basic lengths & $M_i=2^i,\quad L_i=i2^i,\quad L=L_{d_1}$ \\
+Stock and reduction & $A=3E(3600),\quad B=3E(3450),\quad u=E(1100)$ \\
+Scale factors & $Y=E(50000),\quad T=Y^{32}=E(1600000)$ \\
+Gaps & $C_*=1000\cdot33\cdot 2^{33},\quad G_i=C_* T L_i$ \\
+Two endpoints & $s=G_{d_0},\quad G=G_{d_1}$ \\
+Grids & $e=E(206000),\quad k=E(430000)-1$ \\
+\bottomrule\end{tabular}\end{center}
+
+We have $2^{48}<C_*<2^{49}$, $2^{17}< i<2^{19}$ and $2<L_{i+1}/L_i<3$. Consequently
+\[
+\begin{gathered}
+ E(1788065)<s<E(1788068),\\
+ E(1995065)<G<E(1995068),\\
+ E(2000000)<n<E(2000002),\qquad
+ E(3000000)<H<W<E(3000002).
+\end{gathered}
+\]
+
+
+\section{Elementary cuts and prime counts}
+
+\textbf{Two elementary tools.} A length at least $a$ can be cut into integer lengths between $a$ and $2a$ by using $a$ repeatedly and adding the remainder to the last interval.
+
+For pairwise coprime moduli $p_1,\ldots,p_r$ of product $P'$, $r\ge3$, cut a length $y$ into $r$ terms. Term $j$ is congruent to $y$ modulo $p_j$ and to zero modulo all others. Use the largest such value at most $y/r$ for the first $r-1$ terms. Subtraction gives the last term with the right residues. The relative error from $y/r$ is at most $r^2P'/y$. We use this only when that bound is below one. Apply the cut to each side of a rectangle, with its own length and the same ordered moduli. In cell $(i,j)$ omit indices $i,j$ or, if equal, that index and its cyclic successor. All $r-2$ retained moduli divide both sides.
+
+\textbf{A prime count.} For every integer $x\ge 2^{40}$ there are at least $x/(4\log x)$ primes in $(x,2x]$. Indeed the product of the primes up to $y$ is at most $4^y$. Prove this by induction on integer $y$. For $y=2a+1$, the primes above $a+1$ divide $\binom{2a+1}{a}$, at most $2^{2a}$ because there are two equal central terms. For even $y>2$ there is no new prime.
+
+In $\binom{2x}{x}\ge4^x/(2x+1)$ each prime power contributes at most one to the valuation count for its prime, by the factorial formula. Each prime at most $\sqrt{2x}$ therefore contributes a factor at most $2x$. Larger primes occur at most once, and primes in $(2x/3,x]$ do not occur. So the number $r$ of primes above $x$ and at most $2x$ satisfies
+\[
+ r\log(2x)\ge 2x/3-\log(2x+1)-\sqrt{2x}\log(2x)\ge x/2.
+\]
+The last inequality holds at $2^{40}$ and the two subtracted terms decrease relative to $x$. This proves the asserted count.
+
+\section{Rearrangement at fixed area}
+
+Fix a level $i$ and write $d=i$, $M=2^d$, $l=dM$. A piece is a rectangle whose two side lengths belong to
+\[
+ \mathcal D=\{M\}\cup\{M+2^j:0\le j<d\}.
+\]
+We distinguish copies of the same dimensions. In a square of side $Al$, reserve a strip of width $Bl$ on the right. Call the rest the support.
+
+\textbf{Rearrangement lemma.} There is a fixed stock of pieces which tiles the support together with any list of rectangles with integer side lengths at least $l$ and total area $ABl^2$. The rectangles need not be contiguous.
+
+To see this, first represent any integer $a\ge l$ as a sum of members of $\mathcal D$. Write $a=tM+r$, $0\le r<M$. Use $t$ lengths $M$ and add $2^j$ to a different one for each set bit of $r$. There are enough since $t\ge d$. Cutting along both axes produces at most $p=AB d^2$ pieces for any such list, by area. The original strip is one possible list.
+
+Use a formal symbol $e(a)$ for a length. Pieces are formal ordered pairs $e(a)\otimes e(b)$, extended bilinearly over the integers. Set $u_d=e(M)$ and $u_j=e(M+2^j)-e(M)$ for $j<d$. Their lengths are $2^j$. Write $R_j=2u_j-u_{j+1}$. In either direction, keeping the other side fixed in $\mathcal D$, this is the difference of two dissections of the same rectangle, by
+\[
+ 2(M+2^j)=M+(M+2^{j+1})\quad(j<d-1),\qquad
+ 2(M+2^{d-1})=3M .
+\]
+
+Using $e(M)=u_d$ and $e(M+2^j)=u_d+u_j$, expand each list separately. This gives at most $4p$ positive terms $u_j\otimes u_k$. Move each to the representative of $s=j+k$, namely $(\min(d,s),\max(0,s-d))$. Each of at most $d$ steps uses
+\[
+ u_{j+1}\otimes u_k-u_j\otimes u_{k+1}
+   =u_j\otimes R_k-R_j\otimes u_k ,
+\]
+which costs at most four signed dissection differences. Carry two representatives at level $s<2d$ to one at $s+1$, raising the first coordinate for $s<d$ and the second thereafter. A carry costs at most two differences and reduces the term count by one. Leave the top multiplicity unrestricted. This normal form records the quotient and binary remainder on division of area by $2^{2d}$. Consequently the difference of any two list dissections of the given area uses at most $(32d+16)p$ signed differences.
+
+Here is the geometric realization. There are $2d(d+1)$ types of differences, counting both directions of the axes. For every type and each sign set aside $(32d+16)p$ squares of side $3l$ in the support. The number of such slots is
+\[
+ 4d(d+1)(32d+16)ABd^2\le400ABd_1^5 < A(A-B)/9 .
+\]
+The last expression is the number available since $A,B$ are multiples of three. Indeed $3600d_1^5<E(107)<E(150)-1=A/B-1$.
+
+In each small square put the corresponding interchangeable rectangle, of width $w$ and height $h$ each at most $3M$, at the lower left. Partition the region to its right using the decomposition of $3l-w$ and the subdivision of the right edge in the first version. When its pieces lie side by side, this means the single height $h$. The region above it has full width and height $3l-h\ge l$. All this padding and all spare small squares can be tiled with pieces. Neither version alters the padding.
+
+Write $V$ for the original strip pieces, $Z$ for the desired list pieces and $D'$ for the original support pieces. In separate prepared regions apply precisely the signed differences in $V-Z$, choosing the initial versions to permit either sign. The new support uses $D'+V-Z$. Together with $Z$ this uses exactly the original $D'+V$. Negative coefficients in the formal argument require no negative stock. This proves the lemma.
+
+The whole square contains at most $A^2d^2$ pieces by area. Across all levels there are at most $d_1^3A^2<E(7261)$ pieces. Each has both sides in $[M_i,3M_i/2]$. We need disjoint sets of integer square sizes for these pieces, including the original strips. We will do this before assigning gaps.
+
+
+\section{A short initial dissection}
+
+We shall encounter rectangles of integer sides $w,y$ with $w\ge 10$, $w\le y<2w$ and $\log y\le395001$. There is a cut into widths $a,w-a$ such that the Euclidean dissections of the two resulting rectangles use fewer than $2^{26}$ squares altogether. First allow repeated sizes.
+
+\textbf{Counting lemma.} For a fixed integer $y\ge2$, run the Euclidean algorithm on $(y,x)$ for every $1\le x<y$. The total number of occurrences of quotients at least $j\ge1$, counting the last division too, is at most
+\[
+ 2y H_y/j,\qquad H_z=\sum_{i=1}^z 1/i .
+\]
+
+\textbf{Proof.} At each division let $(a,b)$ be the pair with $a\ge b>0$. There are integers $t>0$, $t'\ge0$ and a sign $\epsilon$ such that
+\[
+ y=ta+t'b,\qquad tx\equiv\epsilon b,\quad
+ t'x\equiv-\epsilon a\pmod y .
+\]
+Start with $1,0,+1$. After dividing $a=qb+r$, if $r>0$ the new pair is $(b,r)$, the new coefficients are $qt+t',t$ and the sign changes. The invariant holds also at the start of a division that leaves zero remainder.
+
+From the second update on, $t$ increases strictly. The first update can leave $t=1$ if the first quotient is 1, but the sign flips. A pair $(t,\epsilon)$ thus occurs at most once per input. We have $t\le y$. At a counted division $b\le y/(tj)$. With $g=\gcd(t,y)$, each sign admits at most $\lfloor y/(tjg)\rfloor$ possible multiples of $g$ as $b$. Each has $g$ possible residues for $x$ by the congruence. This gives at most $2y/(tj)$ occurrences for a given $t$. Summation proves the lemma.
+
+\textbf{Two widths.} For each cut $a=1,\ldots,w-1$, use the two algorithms on $(y,a)$ and $(y,w-a)$. Each input $x$ occurs at most twice as we range over all cuts. Put $J=2^{25}$. The number of cuts for which a quotient reaches $J$ is at most $4yH_y/J$. If we clip each quotient to $J$, summing the lemma over $j=1,\ldots,J$ bounds the sum of all clipped quotients across both algorithms and all cuts by $4yH_yH_J$.
+
+Discard also every cut whose clipped sum reaches $2^{26}$. Since $H_z\le 1+\ln z$, $\ln 2<0.7$, $H_y<277000$, $H_J<19$ and $4y/(w-1)<9$, the discarded fraction is bounded by
+\[
+ 9\cdot277000\big(2^{-25}+19\cdot2^{-26}\big)<1.
+\]
+In the remaining cuts clipping has no effect. Take the first remaining cut. Successively remove the maximum possible number of squares of the short side at the low end of the long axis. The sum of the quotients is exactly the number used. Nine such rectangles together yield fewer than $9\cdot2^{26}<2^{30}$ coarse squares.
+
+The bound on $\ln 2$ follows, for example, by adding the first four terms of the exponential series for $\exp(7/10)$.
+
+
+\clearpage
+\section{The entire dissection table}
+
+The following is the complete geometric input. There are three groups of eight rows. The 24 widths are distinct primes below 610.
+
+In each line read the group and row, then the width $w$, then 27 integer sides in order. To check one line, start with a level floor of width $w$. Put each square on the leftmost lowest point. More precisely, keep the height in each of the $w$ unit columns, initially zero. For a side $s$, find the first column at minimum height. The $s$ consecutive columns starting there must be in range and level. Raise them by $s$. At the end all columns have height $w$. Within each row the sides are positive, below $w$ and distinct. This check also supplies the coordinates.
+
+{\fontsize{8}{10.1}\selectfont\begin{verbatim}
+1.1 277   148 129 25 33 71 56 69 23 17 8 9 32 49 26 6 77 29 14 13 1 60 21 15 18 57 44 39
+1.2 353   149 91 113 69 22 47 88 83 45 21 10 41 65 31 38 7 79 28 60 61 4 32 121 92 73 6 67
+1.3 373   198 175 74 101 60 44 94 16 28 43 31 64 12 40 4 97 35 33 81 23 25 15 58 51 13 48 38
+1.4 419   225 194 85 47 62 112 59 54 32 15 17 60 6 43 5 140 64 103 82 30 19 16 29 3 13 52 42
+1.5 283   163 120 43 77 64 49 59 34 25 86 9 12 10 18 6 3 2 8 23 61 17 56 14 11 15 42 38
+1.6 379   196 183 13 97 73 62 66 81 24 49 41 21 18 48 33 45 3 20 1 19 99 25 80 74 69 12 57
+1.7 337   131 100 106 73 27 21 85 48 89 42 47 66 2 34 16 22 79 30 4 26 117 19 98 43 12 67 55
+1.8 383   161 127 95 32 63 40 88 31 94 87 39 17 12 6 13 33 5 7 22 20 48 66 51 37 135 131 117
+2.1 431   186 107 138 67 40 9 129 49 16 29 22 106 73 7 3 13 10 71 52 4 48 33 44 36 164 139 128
+2.2 433   168 156 109 39 70 8 31 141 23 69 42 57 124 27 15 72 96 36 35 136 6 130 1 34 100 33 67
+2.3 317   129 93 95 91 2 97 83 46 37 9 28 52 20 12 29 56 32 105 43 15 14 1 13 19 81 69 62
+2.4 509   179 185 145 40 105 173 6 121 110 44 61 1 26 17 86 25 46 75 9 69 60 157 62 129 33 128 95
+2.5 463   250 213 37 61 115 103 96 64 24 31 54 9 22 32 28 13 35 34 135 8 20 7 117 4 12 110 101
+2.6 479   215 134 130 46 84 92 42 50 38 12 110 117 87 11 76 36 53 19 17 2 23 45 21 30 177 155 147
+2.7 457   254 203 51 152 118 94 93 37 56 24 34 36 50 102 85 41 16 6 28 73 22 54 2 52 3 47 44
+2.8 577   309 268 108 160 117 83 48 61 35 13 68 6 62 52 34 84 151 10 53 149 38 59 43 101 21 96 80
+3.1 439   239 200 21 25 54 100 17 4 29 1 16 96 88 56 53 46 32 24 7 139 12 48 36 8 112 104 84
+3.2 601   236 175 190 76 84 15 205 153 83 68 8 92 70 81 49 43 212 11 42 1 206 105 36 78 96 9 87
+3.3 569   315 254 98 156 126 124 65 28 70 51 42 72 84 52 60 8 43 2 130 128 95 87 33 12 21 75 54
+3.4 587   312 275 59 84 132 158 154 34 25 9 52 48 43 180 95 45 55 54 117 41 14 81 76 10 1 67 66
+3.5 503   264 239 25 105 109 114 103 72 31 18 23 15 58 32 28 81 13 5 43 11 136 60 125 101 7 74 67
+3.6 547   290 257 43 88 126 116 91 57 26 16 27 31 11 20 18 68 38 42 66 25 58 8 164 50 141 134 108
+3.7 467   196 154 117 25 92 12 13 106 44 15 1 14 29 132 64 62 11 103 68 112 52 155 139 61 17 95 78
+3.8 491   224 134 133 45 88 90 44 46 43 131 92 63 85 120 41 22 72 35 80 12 53 147 8 139 15 110 95
+\end{verbatim}
+}
+
+{\small The dissections come from Stuart Anderson's order-27 catalogue, via the data collected by Sinity~\cite{data}. We selected 24 dissections, converted their coordinates to ordered side lists and grouped the lists for Section 7. The preceding test recovers all 648 squares. The catalogue credits C. J. Bouwkamp for widths 419 and 433, A. J. W. Duijvestijn for 467 and 503, P. J. Federico and T. H. Willcocks for 587, and J. D. Skinner II for the other 19. The data are used under the Apache License, Version 2.0. The source includes the license and relevant attribution.\par}
+
+
+\section{The 8,103 cuts}
+
+For an odd prime $p$ and a cut $0<a<b=p-a$, divide both sides of its square into $a,b$ in this order. Keep the two diagonal squares. Use Euclidean dissections for both other rectangles. The resulting squares will be called children. To obtain the side list without coordinates start with $a,b$, put $(u',v')=(b,a)$ and, while $v'>0$, append $2\lfloor u'/v'\rfloor$ copies of $v'$ and replace $(u',v')$ by $(v',u'\bmod v')$. Repetitions matter.
+
+Put $X=2^{19}$. Every cut used in this section has $X<p\le 3X/2$, with $0<a<b<X$. Use the coordinate convention of Section 5 for every Euclidean dissection. Number children by lower-left corner in increasing order of $y$, then of $x$, starting at 1.
+
+\textbf{Comparison with the Lean tables.} The opening list records multiplicities. Lean lists the diagonal sides $a,b$ first, followed by two copies of the Euclidean sequence for one rectangle. For each terminal cut and each side $t$, match the $k$th child of side $t$ in coordinate order to the $k$th occurrence of $t$ in the Lean list. Include the diagonal children in the count.
+
+\textbf{Ordinary cuts.} Take primes $527753<p\le632081$ in increasing order. For each, try
+\[
+ a=\lfloor38196601125\,p/10^{11}\rfloor+i,\qquad 0\le i<32
+\]
+in increasing order of $i$. Keep the first admissible cut with at most 90 children. Skip the prime if there is none. This gives 7,833 cuts, from $(527789,201597)$ to $(632081,241433)$ in the notation $(p,a)$. Only ordinary cuts use this formula.
+
+\textbf{Terminal cuts.} We need repeated small sides to occur in patterns that the eight rows of one group can separate. Prescribe the last divisions first. Generate a set of pairs, starting with $(b,a)=(144,89)$, by iterating
+\[
+ (b,a)\longmapsto(qb+a,b),\qquad q\in\{1,2,3,4\}.
+\]
+Stop a branch once $a+b>786432$ or $b\ge X$, since both quantities increase strictly. Keep the pairs with $p=a+b$ prime and $632081<p\le786432$, still requiring $b<X$. Write them as $(p,a)$ and sort lexicographically. There are 7,659 candidate pairs, not necessarily with distinct primes.
+
+Take groups $1,2,3$ in order. In each group start at the beginning of the list. Skip any prime already accepted in any group. Try a cut only if it has at most 160 children. Process the children in increasing order of unscaled side $t$, breaking ties by the child number.
+
+For $t<144$ the list of sides and the rows to use within the group are given below. The multiplicities follow from division on $(144,89)$, since each generation step is undone by one Euclidean step. Within a row of the following table use the indicated row numbers in order for each value of $t$.
+
+\begin{center}\small\begin{tabular}{@{}lccc@{}}\toprule
+Child side $t$ & Group 1 & Group 2 & Group 3 \\
+\midrule
+1 & 1, 2, 3, 4 & 1, 2, 3, 4 & 1, 2, 3, 4 \\
+2, 13 & 5, 6 & 5, 6 & 5, 6 \\
+3, 21 & 7, 8 & 7, 8 & 7, 8 \\
+5 & 1, 2 & 1, 2 & 1, 2 \\
+8 & 3, 4 & 3, 4 & 3, 4 \\
+34, 55, 89 & 1, 2 & 3, 4 & 7, 8 \\
+\bottomrule\end{tabular}\end{center}
+
+For each cut start with eight empty sets, one for each dissection row. A row with width $w$ is allowed for side $t$ if $w\nmid t$ and none of the 27 products $ts$, using the row's entries $s$, belongs to that row's set. For the small sides check the prescribed row. For each $t\ge144$ use the first allowed row, starting at row 1 each time. Add the products to the chosen row's set. If any check or choice fails, reject this cut and continue. The prime is still available if it has never been accepted.
+
+Take the first 90 successful cuts in each group. The finite results are as follows.
+
+\begin{center}\small\begin{tabular}{@{}lcccc@{}}\toprule
+Group & First $(p,a)$ & Last $(p,a)$ & Most children & Most of one size \\
+\midrule
+1 & 632101, 134587 & 634273, 142569 & 66 & 8 \\
+2 & 632267, 191900 & 636109, 234024 & 68 & 8 \\
+3 & 634741, 231860 & 638581, 149762 & 64 & 8 \\
+\bottomrule\end{tabular}\end{center}
+
+For $(p,a)=(632101,134587)$ in group 1, children 2 and 33 correspond to positions 3 and 2 in the Lean list and use rows 2 and 1, respectively. A separate integer check matched the side and the row within the group for all 16,790 children of the 270 terminal cuts. This comparison does not establish equality of all coordinates (Section 19).
+
+All counts in this section can be checked by sieving through 786,432 and using the displayed integer rules. For reproducibility, the SHA-256 of the 270 accepted terminal pairs in group and acceptance order is below. Encode each in decimal ASCII as $p$, one space, $a$ and LF, with no leading zeros.
+
+{\fontsize{8}{10.1}\selectfont\begin{verbatim}
+6135f9fe89ad1fe40115f15b1a28b89db033190c05a13b0d198836ee27a24f07
+\end{verbatim}
+}
+
+
+\section{A stock with distinct labels}
+
+\textbf{Markers.} Assign the 270 terminal primes to $(g,c)$ in lexicographic order, with $1\le g\le3$ the group and $1\le c\le90$ the incoming child number. The ordinary primes are assigned to $(g,l,c)$, where $l$ is a stage from 1 to 30, and $c=1$ if $l=1$, $1\le c\le90$ otherwise. This takes $3(1+29\cdot90)=7833$ primes. All markers are distinct.
+
+Let $D_g$ be the product of the widths and markers of group $g$. The three moduli are pairwise coprime, and
+\[
+ \log\prod_g D_g < 24\cdot10 + 8103\cdot20=162300 .
+\]
+
+\textbf{A single coarse square.} Suppose $D_g$ divides its side $R$. A word of 30 bits specifies which ordinary stages to perform, in order. At a skipped stage do nothing to any square. Initially the incoming number is 1. At a chosen stage each current square uses the cut of its own marker $(g,l,c)$, scaled from the square of side $p$ to that square. Each child passes its number to the next chosen stage. At the end always use the terminal cut $(g,c)$, even for the all-zero word.
+
+At a terminal cut, use the assignment verified in Section 7. Scale the dissection of width $w$ to the child of unscaled side $t$, and scale the whole cut to the current square. Before this last common scaling the tile sides have the form $ts/w$. As $w$ is prime, $0<s<w$ and $w\nmid t$, their reduced denominator is exactly $w$. Different rows give different denominators. Within a row all numerators are different by the product test. The sides from this terminal parent are therefore distinct.
+
+Each path denominator divides $D_g$. All the positions and lengths are integral by successive scaling, and all final sides are multiples of $R/D_g$. In the ratio of any final side to $R$ the exponent at a marker prime is $-1$ exactly when its cut was used on the path, and zero otherwise. This is because every unscaled child side is below $X$ and the small widths and tile sizes are below 610. No marker can be canceled. Equal final sides in one refinement force the same markers. Their incoming numbers recover all choices down to the terminal parent, where the children have already been distinguished.
+
+\textbf{Several coarse squares.} Write $V_l(R)$ for the sum of the prime exponents of $R$ at \emph{all} markers of ordinary stage $l$ in the three groups. For a final tile of side $s'$ using word $w$,
+\[
+ V_l(s')=V_l(R)-w_l .
+\]
+A collision with any final tile of a preceding coarse square $R'$ with word $w'$ would therefore require
+\[
+ w_l=w'_l+V_l(R)-V_l(R')
+\]
+for every $l$. The whole previous square excludes at most one word, regardless of its group or the number of resulting tiles. Thus fewer than $2^{30}$ coarse squares can be processed in order. Use the first remaining word in binary order, stage 1 most significant.
+
+
+\subsection{Nine cells for a piece}
+
+Process the pieces of Section 4 in order. Suppose fewer than $E(7520)$ sides have been used so far. All are below $E(395001)$. Take the three smallest distinct primes in
+\[
+ (E(7600),E(7601)]
+\]
+dividing none of those sides. Each old side excludes at most 52 primes, and Section 3 supplies more than $E(7585)$ primes before the exclusions. Denote the three primes in increasing order by $r_g$.
+
+Use the congruence cut of Section 3 on the piece with moduli $D_g r_g$. Each $r_g$ exceeds all the individual factors of every $D_g$. The product of the three moduli has logarithm below
+\[
+ 162300+3\cdot7601=185103.
+\]
+The cutting error is at most $9E(185103-188000)<1/10$. In each cell both sides are multiples of the retained modulus. Divide by it. The resulting shorter side is above $E(188000-185103)/4>10$ and the ratio of sides is less than $(3/2)(11/9)<2$. Both are below $E(395001)$.
+
+Apply Section 5 to each cell and restore the modulus. Refine all the coarse squares by Section 8, using \textbf{one} word history for all nine cells of this piece. Every final side is a multiple of the corresponding $r_g$, so no old side can occur. The number of final sides contributed by this piece is less than
+\[
+ 2^{30}90^{30}\cdot160\cdot27<E(255).
+\]
+Here $90^2<2^{13}$ and $27<2^5$. There are fewer than $E(7261)$ pieces. Thus the bound on the number of sides already used holds throughout.
+
+Let $J_i$ be the set of resulting tile sizes at level $i$. Call these the labels. All the sets are disjoint and
+\[
+ \sum_{j\in J_i} j^2=(A L_i)^2,\qquad
+ J=\bigcup_i J_i,\qquad |J|<E(7520).
+\]
+
+
+\section{A family of scales}
+
+Take a prime $P$ in $(E(16000),E(16001)]$ dividing no label $j\in J$ or nonzero difference of labels. There are fewer than $E(15041)$ forbidden numbers of absolute value below $E(395001)$. Each excludes at most 25 primes, whereas Section 3 gives more than $E(15984)$ candidates.
+
+Use the scales
+\[
+ \mathcal T=\{t:T\le t\le 2^{32}T,\ t\equiv1\bmod P\}.
+\]
+Reserve exactly the sides $tj$ for $t\in\mathcal T$ and $j\in J$. Equality of two products implies equality of the labels modulo $P$, hence of the labels, then of the scales. Every reserved side lies in $[T,E(1995033))$, below $G$. The remaining sides in $1,\ldots,n$ are ordinary.
+
+\subsection{Active scales}
+
+Take the longest power-of-two list $\mathcal Q$ of distinct primes in $(Y,2Y]$, choosing the smallest such primes. Let $Z$ be the largest power of two at most $Y/(2P)$. By Section 3
+\[
+ E(49981)<Y/(8\cdot50000)\le|\mathcal Q|\le Y,\quad
+ E(33997)\le Z\le E(34000).
+\]
+
+Use vertices in $\mathcal V=\mathcal Q^{31}\times\{0,\ldots,Z-1\}$. Repetition is allowed in an ordered prime tuple. Write $q$ for its product. Let $z_0$ be the least integer at least $Y$ satisfying $qz_0\equiv1\bmod P$. This is possible because the prime entries exceed $P$. Put $z_h=z_0+hP$. These numbers lie in $[Y,2Y]$. Consecutive ones are coprime since none is divisible by $P$. The vertex indexed by this tuple and $h$ has scale $qz_h$. Let $\mathcal A$ be the set of distinct scales so obtained. They belong to $\mathcal T$.
+
+A number at most $(2Y)^{32}$ has at most 64 prime factors at least $Y$, counting multiplicities. Given the product and ordered tuple, $h$ is determined. Thus each active scale occurs at most $64^{31}=E(186)$ times. We have
+\[
+ |\mathcal T|<E(1584033),\quad
+ |\mathcal V|>E(1583408),\quad
+ |\mathcal A|>E(1583222).
+\]
+The respective estimates use $2^{32}T/P+1$, $31\cdot49981+33997$ and the multiplicity bound.
+
+\subsection{Area for the gaps}
+
+Make one physical copy of the stock at each level $i$ for each \textbf{distinct} scale $t\in\mathcal T$, scaling all lengths by $t$. Allocate to it a space of side $tAL_i$, with its strip on the right as before. Only for $t\in\mathcal A$ at level $d_1$, reduce the strip width by $tuL$, keeping the stock intact. The strip still has width $t(B-u)L>tBL/2$. At the top level the entire remaining space has both sides at least $G$, since $A-u>C_*$. The saved area is
+\[
+ F=\sum_{t\in\mathcal A}t^2 A u L^2,\qquad
+ E(5577922)<F<E(5578837).
+\]
+For the lower exponent add $1583222+3200000+4700+790000$. For the upper exponent add $1584033+3200064+4702+790038$. The ordinary squares and the reduced spaces now have area $WH-F$.
+
+
+\section{Arithmetic progressions and the small sizes}
+
+Call a group of squares, or a reserved space, with its local padding a board. We will arrange that each board has both dimensions at least $G$ before packing it into the frame.
+
+In the residue class of $j\in J$ modulo $P$, the reserved sizes form an interval of a progression of step $jP$. Split this class into $j$ classes modulo $jP$. At most one loses an interval. Thus the ordinary sizes form at most $P+\sum_{j\in J}(j+1)$ progressions.
+
+Pair each ordinary size $\le s$ with its translate by $4G$, setting aside the whole interval $(4G,4G+s]$. It is available since $4G+s<n$ and all reserved sizes are below $G$. The unpaired entries in this interval are the translates of truncated reserved progressions. Send them with the other ordinary sizes above $s$ to Section 11. Cutting at $s,4G,4G+s$, even allowing one extra progression for Section 18, leaves at most
+\[
+ 4\big(E(16001)+E(7520)(E(395001)+1)\big)+E(7520)+1
+ <E(402525)
+\]
+progressions. The steps $\Delta$ are at most $E(411002)$. Thus
+\[
+ e^2\Delta<s,\quad es<G/100,\quad k^3\Delta<s/100,\quad ks>G.
+\]
+For example $es<E(1994068)$ and $k^3\Delta<E(1701002)$.
+
+Use $e=E(206000)$ for the small progressions. Split each into batches of $e(e+1)$ terms. Use the first $e(e-1)$ terms of each full batch and the translates of the entire batch. If $v$ is its initial term and $B'=4G+v+(e-1)\Delta$, place large squares in $e+1$ columns and $e$ rows, using
+\[
+ l_{ac}=B'+\Delta(ea-c),\qquad g_{ac}=v+\Delta(a+ec),
+ \qquad 0\le a\le e,\quad 0\le c<e .
+\]
+Use all $l_{ac}$ and, for the small tiles, precisely the $g_{ac}$ with $a<e,\ c<e-1$. These are exactly the stated progressions. From $P_{00}=(0,0)$ define lower left corners of the large tiles by
+\[
+ P_{a+1,c}=P_{ac}+(l,g-e\Delta),\qquad
+ P_{a,c+1}=P_{ac}+(\Delta-g,l),
+\]
+where $l=l_{ac}, g=g_{ac}$. Either order to the diagonal advances by $(l-g,l+g)$. Place the corresponding small tile at $P_{ac}+(l-g,l)$.
+
+Give a rectangle positive signs at southwest and northeast, negative at northwest and southeast. Counting signs weakly southwest of a point counts the half-open rectangles containing it. At each internal meeting the large tiles have positive corners at $(l,l),(l-g,l+g)$ and negative corners at $(l-g,l),(l,l+g)$, relative to $P_{ac}$. The small tile cancels them exactly.
+
+Put walls a distance $G$ beyond the four coordinate extremes of all squares. Extend each outward edge of a boundary large tile to its wall, then add four corner rectangles from the outermost tile corners to the corners of the board. Along each outside row the horizontal intervals of the large squares are consecutive, as are the vertical ones in each outside column. So the extensions cancel the remaining tile corners and their successive wall endpoints cancel. The corner rectangles complete the cancellation, leaving just the four signs of the board. This proves exact coverage by the tiles and padding together.
+
+For another way to check the corners, include the walls and collar as one extra row or column on each side. Write $x_{ij}$ for a horizontal coordinate of a cut in row $j$ and $y_{ij}$ for a vertical coordinate in column $i$. At any test point let $\delta_x(t)$ indicate equality of the horizontal coordinate to $t$, and similarly in the other direction. Summing all cell corner signs leaves the four outer corners and at each internal joint the term
+\[
+ [\delta_x(x_{ij})-\delta_x(x_{i,j-1})]
+ [\delta_y(y_{ij})-\delta_y(y_{i-1,j})].
+\]
+This follows by grouping the four incident corners. A joint with one aligned cut contributes zero. When the upper cut is to the left and the right cut is higher, the gap rectangle has exactly the opposite signs. On the collar the corresponding axis is aligned.
+
+Here $e^2\Delta<s$ and $es<G/100$. The large sides are in $[4G,4G+s]$, and $|g_{ac}|\le s+2e\Delta$ even at unused indices. Along any path with $a+c\le2e$ steps both coordinates differ from $(4Ga,4Gc)$ by at most $10es$. Thus the extreme corners of all squares are close to the ends of the regular grid. With the wall margins, each of the $4e+6$ padding rectangles has both sides between $G$ and $10G$. The board sides are below $10eG$.
+
+The unused $2e$ small squares per batch and each final incomplete batch with its translates are handled individually. An individual square of side $x<G$ goes at $(G,G)$ in a square of side $3G$. The four remaining rectangles have opposite corners
+\[
+ \begin{array}{cc}
+ (0,0)&(G+x,G)\\
+ (G+x,0)&(3G,G+x)\\
+ (G,G+x)&(3G,3G)\\
+ (0,G)&(G,3G).
+ \end{array}
+\]
+An individual square of side at least $G$ is itself a board. All padding so far has both dimensions at least $G$.
+
+\section{The other progressions}
+
+Use the staggered grid of Sinity~\cite[Sections 3--4]{disjoint}. Use batches of $k^2$ terms, with odd $k=E(430000)-1$. Handle leftovers individually as in Section 10. In each full batch let $x>s$ be the first term and $\tau=\min(x,G)$. Then $k^3\Delta<s/100$ and $ks>G$.
+
+Put sides $l_{ac}=x+\Delta r_{ac}$ in columns and rows numbered $0,\ldots,k-1$, with
+\[
+ r_{ac}=\begin{cases}
+ (k-1-a)k+c & a+c\ \text{even},\\
+ (k-1-c)k+(k-1-a) & a+c\ \text{odd}.
+ \end{cases}
+\]
+Each formula alone is a permutation preserving the parity of the index sum, so this is a permutation. Substitution in any two-by-two block gives equal row sums if its lower left index sum is odd and equal column sums if it is even.
+
+Lay out the horizontal cuts in each row in order, separated by the assigned sides. Start row zero at $8\tau$. Align the left edges of tiles in rows $c,c+1$ at the unique $a\in\{0,1\}$ with $a+c$ odd. Row-sum equality propagates alignment every second cut. Make vertical cuts similarly up each column starting the first column at $8\tau$, aligning the lower edges in columns $a,a+1$ at the unique $c\in\{0,1\}$ with $a+c$ even. Thus at the joint above and to the right of tile $(a,c)$, the cut at column $a+1$ aligns for $a+c$ even and the cut at row $c+1$ aligns for $a+c$ odd. At each internal meeting either the two horizontal positions agree, so signs cancel within each column, or the two heights agree, so they cancel within each row.
+
+Use a square board of side $kx+16\tau$. Each horizontal or vertical coordinate differs by at most $2k^3\Delta$ from the corresponding position on the regular grid offset by $8\tau$. This counts at most $k$ row or column offsets and $k$ side increments, each perturbation at most $k^2\Delta$. Consequently wall distances are between $6\tau$ and $10\tau$. Use the same collar and corner construction as before. The $4k+4$ rectangles complete the board. Its side is greater than $G$ since $ks>G$.
+
+The collar lies between $G$ and the board size in both dimensions if $x\ge G$. Otherwise take the largest $i$ with $G_i\le x<G_{i+1}$. Every collar and corner dimension then lies between $G_i$ and $30G_i$ since $\tau=x$, $k^3\Delta<s/100$ and $G_{i+1}\le3G_i$. By the elementary length cut in Section 3, at most 900 rectangles per collar or corner rectangle suffice. In all other cases, including all external gaps from Section 10, use the same elementary cut with minimum length $G$.
+
+
+\section{The frame}
+
+Count each reserved space as a board. For a lower-level space with side less than $G$ use the individual-square padding of Section 10. At the top level no such padding is needed. The spaces remain intact, including the parts of their strips that will eventually change hands.
+
+Add $G$ to each board dimension. The added area is $G(w+h)+G^2$ for an original $w$ by $h$ board. The entries below are upper exponents as in Section 2. The side is measured before enlargement. Cost includes internal padding and enlargement.
+
+\begin{center}\small\begin{tabular}{@{}lcccc@{}}\toprule
+Board & Count & Side & Cost per board & Total cost \\
+\midrule
+Reserved spaces & 1584052 & 1998654 & 3993726 & 5577778 \\
+Mixed & 1376068 & 2201072 & 4196147 & 5572215 \\
+Small-batch individuals & 1582070 & 1995071 & 3990143 & 5572213 \\
+Staggered & 1140004 & 2430003 & 4425079 & 5565083 \\
+Final individuals & 1262525 & 2000002 & 3995077 & 5257602 \\
+\bottomrule\end{tabular}\end{center}
+
+For the first row count at most $d_1|\mathcal T|$ boards. Their sides are at most $2^{32}TAL+3G<E(1998654)$. Ten times this bound times $G$ covers both costs. For the next four rows the counts are bounded respectively by
+\[
+ s/e^2,\quad 2s/e+2E(402525)e(e+1),\quad n/k^2,\quad E(402525)k^2 .
+\]
+The corresponding costs per board are at most
+\[
+ 2000eG^2,\quad 100G^2,\quad 400knG,\quad 100nG .
+\]
+For the mixed grid sum at most $4e+6$ rectangles of side at most $10G$, then add the enlargement. For a staggered board the $4k$ extensions have one side at most $n$ and the other at most $10G$, while the corners cost at most $400G^2$ altogether. The remaining individual boards have the stated bounds by their construction. Use Section 2 and $k>E(429999)$. The sum of all five costs is below $F/4$, since $5577922-5577778=144$.
+
+Let $S$ be the total enlarged area and $D_*$ the maximum enlarged side. Then
+\[
+\begin{gathered}
+ S\le WH-3F/4,\quad D_*+G<E(2430004),\\
+ W+H<E(3000003),\qquad
+ (W+H)(D_*+G)<E(5430007)<F/2 .
+\end{gathered}
+\]
+Since $F<WH$, we get $D_*<W$ and $S\le(H-G-D_*)(W-D_*)$.
+
+Sort by nonincreasing enlarged height and fill horizontal shelves of width $W$, starting a new shelf when necessary. Use each shelf's first height for its entire height. Each nonlast shelf has used width exceeding $W-D_*$ and consists of boards at least as tall as the first board of the next shelf, after enlargement. The sum of shelf heights is therefore at most
+\[
+ D_*+S/(W-D_*)\le H-G .
+\]
+Leave a strip of width $G$ on the right of each board spanning the shelf height and a rectangle of width $w$ above each board up to the top of the shelf. Extend the last strip to the right wall. The top remainder also has height at least $G$. All resulting gaps have both dimensions at least $G$ and can be divided at the top level.
+
+All gaps taken together have area $F$. Each resulting rectangle has both dimensions in $[G_i,6G_i]$ at some level $i$. Write $N_i$ for the number at that level. By Section 11 the only smaller gaps come from the staggered boards. Thus
+\[
+ \sum_{i<d_1}N_i\le900(4k+4)n/k^2<E(1570016),\qquad N_{d_1}\le F/G^2 .
+\]
+
+
+\section{Two cuts}
+
+In each gap at level $i$ choose an ordered list of $r=33$ distinct primes from $\mathcal Q$. We give a counting argument below for making all choices. Use the congruence cut of Section 3. Its relative error is at most $33^2E(1650033)/s<1/2$. In each cell retain the 31 primes in order as specified in Section 3. Write $q$ for their product.
+
+After dividing both dimensions of this cell by $q$, each is at least
+\[
+ \frac{C_* Y L_i}{2r\,2^{31}} .
+\]
+Choose $h$ uniformly from the indices $0\le h\le Z-3$ with $z_h$ odd, using the list from Section 9 for the retained tuple. The three values $z_h,z_{h+1},z_{h+2}$ are pairwise coprime. The outer two could have a common divisor only if it divided $2P$, while the first is odd and coprime to $P$.
+
+Use the same cutting rule with these three moduli. Their product is at most $8Y^3$, and the relative error is below $72Y^2/L_i<1/2$ since $L_i\ge E(188000)$. Every final cell retains one of the three indices, say $h'$. Before division by $q$ its dimensions are both divisible by $t_v=qz_{h'}$. Assign that cell to vertex $v$ with the retained tuple and index $h'$.
+
+In units of its scale $t_v$ each side of the final cell lies between
+\[
+ \frac{C_* L_i}{24r\,2^{31}}\ge L_i
+ \qquad\text{and}\qquad 6C_* L_i .
+\]
+Indeed each cut retains at least half the average, and $T\le t_v\le 2^{32}T$.
+
+\subsection{Load at each scale}
+
+If the prime choices above are uniform, at any of the $9r^2<2^{14}$ final positions in one gap the probability of a specified vertex is at most $8/|\mathcal V|$. Conditioning independent prime draws on distinctness costs a factor at most two since $r^2/|\mathcal Q|<1/2$. Given a retained tuple there are at least $Z/4$ allowed starting indices. At a given position the assigned index determines the start. This costs at most a factor four. No independence between positions is required.
+
+Process the gaps at each level in order. A vertex is full after receiving at least $E(40)(1+N_i/|\mathcal V|)$ cells at that level. The fraction of full vertices before assigning the next gap is below $2^{14}/E(40)$. The probability of hitting any full vertex in any position is below $8(2^{14})^2/E(40)<1$. Take the first joint assignment that avoids all full vertices. Update the full set only after each gap, which adds fewer than $2^{14}$ cells.
+
+At the lower levels $N_i/|\mathcal V|<1$. At the top level
+\[
+ \frac{N_{d_1}}{|\mathcal V|}\le
+ \frac{F}{G^2|\mathcal V|}
+ \le\frac{2^{64}Au}{C_*^2}<E(4670)
+\]
+since $|\mathcal A|\le|\mathcal V|$. The load at a vertex is thus below $E(42)$ cells at each lower level and $E(4711)$ at the top. Identifying equal scales multiplies these upper bounds by at most $E(186)$. The area of a cell in scale units is below $E(104)L_i^2$. Denote the area assigned to scale $t$ at level $i$ by $t^2 E_{t,i}$. Each $E_{t,i}$ is an integer and
+\[
+\begin{gathered}
+ E_{t,i}<E(332)L_i^2 \quad(i<d_1),\qquad
+ E_{t,d_1}<E(5001)L^2,\\
+ \sum_{t,i} t^2 E_{t,i}=F .
+\end{gathered}
+\]
+No inactive scale is assigned a gap.
+
+
+\section{Charges with integer units}
+
+A signed integer flow on oriented edges has net outflow at a vertex equal to the sum on outgoing edges minus the sum on incoming ones. A negative value reverses the actual transfer. Keep parallel edges separate.
+
+Write $b=2Y$. Suppose $a_0,a_1$ are coprime positive integers at most $b$. A B\'ezout identity for their squares has coefficients of magnitude at most $b^2$, by reduction modulo the other square. For another such pair $b_0,b_1$ multiply the identities. The result expresses 1 as a combination of the four products $a_\alpha^2 b_\beta^2$ with coefficients of magnitude at most $b^4$. The two pairs need not be coprime to each other.
+
+For either the two or the four units this gives a representation of any integer $x$ as a sum of multiples, one per unit, each of magnitude at most
+\[
+ |x|+b^{12}.
+\]
+First round $x$ toward zero to a multiple of the first unit. Multiply the identity by the remainder. The remainder, each coefficient and each unit have magnitude at most $b^4$.
+
+\textbf{Integer balancing on a cube.} If the charges on the vertices of a $d$-dimensional binary cube sum to zero and their range is at most $R$, an integer flow with these net outflows exists on the cube edges with magnitude at most $R+d$ on each edge. At depth zero there is nothing to send. Split by the first bit. Distribute the total of the left half as evenly as possible into integer amounts along the matching edges to the right half. Each amount has magnitude at most $R+1$, since every initial charge lies in $[-R,R]$. The amounts differ by at most one. The remaining charges in each half sum to zero and have range at most $R+1$. Induction in each half gives the claim. This version uses integer operations throughout.
+
+\subsection{Balancing a list}
+
+In this subsection only, $m$ denotes a list length. Consider a list of $m$ values $r_h\in[Y,2Y]$, with $m\le2Y$ a power of two at least two. Suppose consecutive pairs are coprime internally. Assume $x_h\in r_h^2\mathbb Z$, $\sum_hx_h=0$, $|x_h|\le U$.
+
+Aggregate each pair. The $m/2$ aggregates, of range at most $4U$, can be balanced on a binary cube as just shown. Expand each aggregate transfer into the four product multiples between the two pairs using the small corrections. The residuals at the two members of any one pair are opposite and still divisible by the respective squares. Their common magnitude is divisible by the product of the squares, by coprimality. The internal edge clears them.
+
+Writing $d=\log(m/2)$ for this list of length $m$, each pair meets at most $d$ aggregate edges. Each member meets two expanded edges per aggregate edge and one internal edge. The degree is $2d+1$ and the absolute flow is at most
+\[
+ (2d+1)(4U+d+b^{12})+U .
+\]
+Every transfer is a multiple of the product of the two endpoint factors squared. The estimate is valid for any nonnegative integer $U$.
+
+
+\section{The flow used in this construction}
+
+Suppose the charges at the vertices of Section 9 are divisible by the respective squared scales, have sum zero and absolute value at most
+\[
+ A_0=E(5100)(TL)^2 .
+\]
+\textbf{Claim.} They admit an integer flow of absolute value at most $E(6700)(TL)^2$ per edge, of degree at most $2^{26}$. Every edge flow is divisible by $\lambda^2$ for a positive common multiple $\lambda$ of the endpoint scales whose ratio to each endpoint is at most $b^2$, with $b=2Y$. Consequently the least common multiple also works.
+
+Build the first 31 coordinates with a common factor list $\mathcal Q$, then the last one with the normalization lists. Start at a single vertex with no edges. Each factor is positive and at most $b$. Each list has power-of-two length at least two and consecutive pairs are coprime internally. The depth $d$ of a list is the logarithm of half its length, at most 200000.
+
+Inductively, after $j$ stages, for \textbf{any} demand bound $A'\ge b^{78}$, use the edge bound $2^{50j}A'$. This applies to $A_0$ because
+\[
+ b^{78}=E(3900078) < E(3995100) < A_0 .
+\]
+At the common stages, edges change just one coordinate. Use the stronger unit equal to the square of the product of the common factors once and both factors of the changed coordinate. At $j$ common stages this is at most $b^{2j+2}$.
+
+\textbf{Restoring one coordinate.} Suppose $j$ common stages precede the new one, $0\le j\le31$. Let $m'=2^{d+1}$ be the new list length. A new vertex above $v$ has scale $p_v r_{v,h}$ with $p_v$ the preceding product and $r_{v,h}$ the new factor. Collapse the new dimension by summing charges. The sum at $v$ is divisible by $p_v^2$ and has magnitude at most $m'A'$. Use induction with this larger bound. Put $H'=2^{50j}A'$. An old transfer $x$ is a multiple of its old unit $U_0$, with $|x|\le m'H'$.
+
+Divide $x/U_0$ among $m'/2$ matching pairs of indices by integers differing by at most one. For each matching pair use Section 14 on its assigned integer and multiply the result back by $U_0$.
+
+\begin{itemize}
+\item On identical lists use two units and connect the same index only. The old unit is multiplied by one squared factor. The stronger unit property persists.
+\item In the final coordinate use four units, multiplying the old unit by the two squared factors, one from each list. Even if the two lists coincide, use this last rule.
+\end{itemize}
+
+Each expanded edge has magnitude bounded by
+\[
+ \lfloor |x|/2^d\rfloor+U_0(1+b^{12})\le3H',
+\]
+since $U_0\le b^{64}$ and $b^{64}(1+b^{12})\le b^{78}\le A'$. The factor $U_0$ in the rounding term allows for the difference of less than one in the integer division.
+
+\textbf{Finishing within each list.} Before the new step the degree is at most $D=j(2d_0'+1)\le2^{25}$, with $d_0'$ the common list depth. Indeed at a common step only one edge is lifted per old incidence. At the last step there can be two. The residual magnitude at any point is at most
+\[
+ N=A'+2D\cdot3H'\le2^{28}H' .
+\]
+Above a fixed $v$ the residuals sum to zero because the expanded edges transfer exactly the old amount. Divide these charges by $p_v^2$. They are integral multiples of the new squared factors. Apply Section 14 with $U=\lfloor N/p_v^2\rfloor$ and multiply the resulting flows back by the \textbf{same} square. Since $p_v\le b^j$, $p_v^2 U\le N$ and $p_v^2(d+b^{12})\le b^{78}\le A'$, the internal magnitude is at most
+\[
+ (2d+1)(4N+A')+N
+ \le \big(2^{19}(4\cdot2^{28}+1)+2^{28}\big)H'
+ \le 2^{50}H'.
+\]
+These internal edges have units equal to the square of $p_v$ times both factors squared. This establishes the bounds and the required divisibility at each step. The degree after the last step is at most $2\cdot31\cdot400001+400001<2^{26}$. The flow bound after 32 steps is $2^{1600}A_0$.
+
+Before the final coordinate the positive square root of an edge unit is at most $b$ times either endpoint scale. After that coordinate it is at most $b^2$ times either. This proves the claim.
+
+For charges on distinct scales, put each on its first vertex and zero on the others. Identify equal products after balancing, delete loops and retain parallel edges. Their net outflows add correctly because a loop contributes equally in both directions. The merged degree is at most $2^{26} E(186)=E(212)$.
+
+
+\section{Spending a flow on real rectangles}
+
+Consider two stocks at scales $t_1,t_2$ with minimum usable sides $a_1=t_1L_i$ and $a_2=t_2L_j$. We couple adjacent levels of a single scale or top levels along the flow edges of Section 15. Thus the two minimum sides are within a factor $K_0=2^{32}$ of one another. Put $a=\max(a_1,a_2)$ and $\lambda=\mathrm{lcm}(t_1,t_2)$. We have $a/\lambda\ge1$. At equal scales this follows from $L_i\ge1$. At the top level use $L/(2Y)^2>1$ by Sections 2 and 15.
+
+Let $h=\lceil a/\lambda\rceil$ and $r=\lfloor\log_2 h\rfloor$. For $0\le p\le 2r$ set $x=2^{\lfloor p/2\rfloor}$ and $y=2^{\lceil p/2\rceil}$. Both are at most $h$. In units of $\lambda$ consider these regions.
+
+\begin{center}\small\begin{tabular}{@{}lcc@{}}\toprule
+Initial stock & First region & Second region \\
+\midrule
+1 & $(h+x)\times(h+y)$ & $h\times h$ \\
+2 & $(h+x)\times h$ & $h\times(h+y)$ \\
+\bottomrule\end{tabular}\end{center}
+
+Interchanging the stocks responsible for these regions reduces the workload of stock 1 by
+\[
+ \lambda^2((h+x)(h+y)+h^2-(h+x)h-h(h+y))=\lambda^2 2^p .
+\]
+The regions stay in place. All sides are multiples of both scales and lie between $a$ and $4a$. Any transfer $X$ divisible by $\lambda^2$ can therefore be made in at most $4|X|/a^2+2\log(2a)+1$ swaps. Take repeated copies of the top power and then the binary expansion of the remainder. The top power transfers at least $a^2/4$. Reverse the roles for a negative transfer.
+
+Within each stock's remaining strip, cut both dimensions, in units of its own minimum side, into integer lengths between $c$ and $2c$, where $c=\lceil10K_0\rceil$. Here $A,B-u>c$. There are at least
+\[
+ A(B-u)/(4c^2)>E(6975)
+\]
+slots per strip since $B-u>B/2$ and $c<2^{36}$. For a swap put each region in the lower left corner of a separate slot in its initial stock's strip. Leave the remainder at the right up to the region's height, and the rectangle above spanning the full slot. These two regions have dimensions divisible by the initial scale and at least its minimum side. Indeed every slot dimension is at least $10a$ and every inserted dimension at most $4a$. They stay with that stock. Unused slots stay as they are.
+
+\section{Balancing the actual stocks}
+
+At each active scale $t$, level $i$, the remaining strip and the assigned external cells exceed the flexible area of the stock by
+\[
+ t^2(E_{t,i}-\mathbf 1_{\{i=d_1\}}AuL^2).
+\]
+At each level $i<d_1$, starting with the lowest, transfer $t^2\sum_{\ell=d_0}^i E_{t,\ell}$ from this level to the next. It is a multiple of $t^2$ and at most $E(333)t^2 L_i^2$, since the $L_i$ grow at least geometrically. This balances all the lower levels.
+
+At the top the remaining charges are
+\[
+ c_t=t^2\left(\sum_i E_{t,i}-AuL^2\right),\qquad \sum_t c_t=0.
+\]
+
+The sum vanishes by Sections 9 and 13. We have
+\[
+ \frac{|c_t|}{(TL)^2}<2^{64}\big(E(5001)+E(332)+E(4702)\big)<E(5100),
+\]
+since $\sum_{i<d_1}L_i^2<L^2$. Section 15 supplies top transfers of magnitude at most $E(6700)(TL)^2$ with degree at most $E(212)$ after identification of scales.
+
+At a top edge $a\ge TL$. In both kinds of transfers $2\log(2a)+1<E(23)$ since $a\le2^{32}TL$. Counting two slots per swap at either endpoint, the number required at any stock is bounded by
+\[
+ 2 E(212)(4 E(6700)+E(23))
+ +4(4 E(333)+E(23))<E(6917).
+\]
+The second term covers the two possible neighboring levels. All swaps therefore fit at disjoint sites. No inactive scale needs to change its assignment.
+
+Each stock is now responsible for its support and a list of rectangles of total flexible area $t^2AB L_i^2$ outside that support. Every listed side is divisible by its scale and at least $tL_i$. Divide dimensions by $t$, apply Section 4 and scale back. Each piece moves with its internal squares intact. Its new position is an integer translation. The origin of each listed rectangle need not be a multiple of the scale.
+
+The ordinary squares and the complete list of spaces and gaps partitioned the frame. Subdivision and reassignment preserve that partition. Each stock uses exactly the reserved squares assigned to it at the start. The sizes in the different stocks are distinct, and the ordinary squares use their complement. This proves the theorem.
+
+
+\subsection{Choices and order}
+
+All choices use finite intermediate data. The rule below specifies one output without searching for a full tiling. Use a lower-left origin. Both axes increase from the origin. Use nonnegative residues for congruences. Take indices in increasing order. Compare lists by length and then lexicographically. Process rows from the bottom and entries within a row from the left. If an order is otherwise unspecified, sort rectangles by $(y,x,\text{height},\text{width})$ and edges by their ordered endpoints. Break ties by creation order. Take the first admissible choice at each step. Comparisons with rational powers can be made with integer powers.
+
+\textbf{Stock.} Process levels in increasing order. Place the flexible strip on the right. Use the length decompositions in increasing order, including along the cut direction of a dissection. Fill the $3L_i$ slots in row order. Treat cuts of the width before cuts of the height, then order types by fixed side and digit. For each type first prepare all slots initially using the left side of its identity, then all those initially using the right side. For both signs subdivide the padding at the right according to the partition of the right edge by the left version. Use the ordinary binary decomposition for all other padding. Number the pieces in a stock by their initial positions.
+
+\textbf{Primes and subdivisions.} Use the row order of Section 6 and the accepted primes of Section 7 in their specified order. For Section 8 assign ordinary markers first by group, then by stage, then by incoming child number. Assign terminal markers first by group, then by incoming number. Section 7 fixes which primes are terminal irrespective of assignment order.
+
+Process pieces by level and initial position. For each piece take the three smallest eligible separating primes as in Section 8.1. Use the cut of Section 3 with its initial intervals at the low end, indexing from zero. Visit cells in row order. After scaling down cut along the shorter axis, the horizontal one in a tie. Visit the two parts from the low end, each in the order of the Euclidean algorithm. Use a common word history across the nine cells of this piece. If a previous coarse square prescribes any value outside $\{0,1\}$ in the formula of Section 8, omit that previous square from the list of restrictions. Otherwise exclude that entire word. Within a refinement use the child order and table assignment of Sections 7 and 8.
+
+\textbf{Boards.} Take the least admissible $P$ and the smallest eligible primes for $\mathcal Q$ up to its prescribed size. Allocate space once per distinct scale, in increasing scale and level order. In Section 10 order the progressions by residue modulo $P$, then within each subdivided class by residue modulo $jP$, then by first term. For each such progression use maximal intervals after removing the reserve and splitting at $s,4G,4G+s$. Set aside the whole interval $(4G,4G+s]$ for translates. Return its unpaired progressions, in increasing label $j$ order, at the end of the list for Section 11.
+
+In each list take batches from the small end. Number the mixed boards first, then their individual leftovers in increasing size order. Next come the staggered boards, their leftovers in increasing size order and finally the reserved spaces. Translate each mixed board so the lower left wall intersection is its origin. Do not rotate boards. Break shelf height ties by board number. Align all boards at the lower left of their enlarged rectangles and those rectangles at the bottom of their shelf.
+
+\textbf{Gaps.} For every interval subdivision with a minimum length, including the intervals for slots of minimum $c$ in Section 16, use that length repeatedly and add the remainder to the last interval. For the collars and corner regions of a staggered board use the largest $i$ with $G_i\le\min(x,G)$, where $x$ is the batch minimum. Use the top level for all other external gaps. Sort the subdivided gaps by level, $x$ coordinate, $y$ coordinate, width and height. Use the first ordered prime tuple and vector of normalization starts in row order avoiding full vertices. Update the full set after each whole gap.
+
+\textbf{Flows.} Put the charge of a scale on its first representative. Collapse coordinates from the end and restore them in reverse order. Before merging vertices, orient every edge from the smaller vertex to the larger one lexicographically. Compute the signed transfer in that orientation before division or rounding. Pair consecutive entries starting at zero. Number the pairs in order and encode them as binary strings, most significant bit first. Split the ordinary cube at its first bit. Distribute the sum on the zero side along the matching edges by repeated division into floor and ceiling halves, giving the smaller half to the zero bit.
+
+In each B\'ezout identity take the first coefficient as the least nonnegative inverse modulo the other square. Use the product of the two identities for four units. Order the units by their indices. Round the initial multiple of the first unit toward zero. To divide a transfer among matching pairs of indices during a lift, use the floor and increase the earliest entries by one until the sum agrees. Compute internal pair transfers last, also directed from lower to higher index.
+
+\textbf{Swaps.} Keep edges in the order of their original ordered endpoints when merging equal scales. Discard loops and keep distinct edges even when parallel. Perform adjacent-level transfers in increasing scale and level order before the top edges. The source of a positive transfer is stock 1 in Section 16. Reverse the stocks for a negative sign. Skip zero. Use the top power repeatedly, then the remaining binary digits from high to low. Take the first two free slots on each side in row order and use the column order of the table in Section 16. Keep the right and upper remainders with the original stock.
+
+\textbf{Coordinates.} For each stock divide its final region dimensions by its scale. Use Section 4's length decompositions. Normalize the original strip and the target list separately. Move terms to their representatives by increasing the first index one step at a time. Carry from low to high. Expand the differences as in Section 4 and cancel equal and opposite copies of each type. Use prepared slots of the required signs in order. For each stock and ordered pair of piece dimensions, match the original copies to the final positions in the order of their lower-left corners, $y$ first, with no rotation. For a tile with relative origin $(a,b)$ in a piece assigned to final origin $(x,y)$ at scale $t$, set its position to $(x+ta,y+tb)$. The ordinary tiles already have their coordinates from the boards.
+
+
+\section{Another placement}
+
+Keep the reserved sizes but change the layout of some ordinary boards. In this section $r_*,v,p$ denote counts or indices for the new placement. Take
+\[
+ R_0=E(500000),\quad r_*=mR_0=E(1500000),\quad
+ p=\lfloor(n-5G)/k^2\rfloor,\quad n_0=n-pk^2 .
+\]
+Then $1\le p<E(1140004)$, $5G\le n_0<6G$ and $r_*<T$. The ranges $1\le t\le r_*$ and $n_0<t\le n$ are ordinary. The fraction of tiles outside them is less than $6G/n<2^{-4930}$.
+
+\textbf{Top.} Put the smallest $r_*$ tiles in the top $3R_0G$ of the frame by the individual rule of Section 10, with $R_0$ rows of $m$ boards each. Thus side $t=jm+i+1$ goes at
+\[
+ ((3i+1)G,\ H-(3j+2)G),\qquad 0\le i<m,\quad0\le j<R_0.
+\]
+The rightmost space has width $W-3mG>G$. The total area including padding is below $E(5495072)$ since $W<E(3000002)$.
+
+\textbf{Bottom.} Index the $p$ boards by $v=0,\ldots,p-1$. Set
+\[
+ x_v=n-(v+1)k^2+1,\qquad b_v=kx_v+17G .
+\]
+Use a square cell of side $b_v$ with the Section 11 board of side $kx_v+16G$ at its lower left. The progression is $x_v,\ldots,x_v+k^2-1$, with step 1. At the right and above leave rectangles of thickness $G$. The collar and these extra regions are all at the top level. Write $B_0=b_0$, $\delta=k^3$ and $M=W-2G-B_0$. In this part $B_0$ is a width. The successive cell widths decrease by $\delta$. We have
+\[
+ B_0<E(2430003),\quad M>W/2>B_0,\quad
+ b_{p-1}\ge 5kG>E(2425000),\quad p\delta\le B_0.
+\]
+
+\subsection{How to assign a row}
+
+Use two prefixes
+\[
+ X(v)=\sum_{i<v} b_i=v B_0-\delta v(v-1)/2,\qquad
+ A(v)=\sum_{i<v} b_i^2.
+\]
+The second sum is
+\[
+ vB_0^2-B_0\delta v(v-1)+\delta^2 v(v-1)(2v-1)/6 .
+\]
+Let cell $v$ be in row $r=\lfloor X(v)/M\rfloor$ and use horizontal coordinate $G+X(v)-rM$. This is the coordinate of its left side. Consecutive cells of one row meet exactly. Both ends of a row have gaps of at least $G$, since $M+B_0=W-2G$. Rows are numbered from zero, without omissions because $b_i<M$. Their number is
+\[
+ h=1+\lfloor X(p-1)/M\rfloor\le 1+pB_0/M<E(570008).
+\]
+
+For $0\le r<h$ let $a_r$ be the smallest $v$ with $X(v)\ge rM$. Set $a_h=p$. The first cell can be read directly. Put $C=2B_0+\delta$ and
+\[
+ s_r=\left\lfloor \sqrt{C^2-8\delta rM}\right\rfloor,\qquad
+ a_r=\left\lceil (C-s_r)/(2\delta)\right\rceil\quad (r<h).
+\]
+In fact $(C-2\delta v)^2=C^2-8\delta X(v)$, with $C-2\delta v\ge0$ for $v\le p$. Thus $X(v)\ge rM$ is equivalent to $C-2\delta v\le s_r$. This also handles exact equality at a row boundary. The value $a_h$ is assigned separately.
+
+\subsection{Heights from accumulated area}
+
+Set
+\[
+ Y_r=\left\lceil A(a_r)/W\right\rceil+8rG+
+       \mathbf1_{\{r=h\}} B_0,\qquad 0\le r\le h .
+\]
+Align all cells in row $r$ at height $Y_r$. We claim $Y_{r+1}-Y_r\ge b_{a_r}+G$.
+
+Write $b=b_{a_r}$, $U=X(a_{r+1})-X(a_r)$ and $S=A(a_{r+1})-A(a_r)$. The row uses width $U\le W$. It has at most $W/E(2425000)$ cells. Thus the width of each is at least $b-G$, because
+\[
+ W\delta<E(4290002)<E(2425000)G.
+\]
+For a nonlast row $X(a_r)<rM+B_0$ and $X(a_{r+1})\ge (r+1)M$. Hence $U\ge W-E$ where $E=2G+2B_0$. As $E B_0\le WG$ by the bounds above, we get
+\[
+ S\ge (b-G)U\ge (b-G)(W-E)\ge W(b-2G).
+\]
+Ceiling differences cost less than one height unit, so the increment $8G$ more than suffices. For the last row, use $S\ge0$ and the extra $B_0$. This proves the claim even when that row consists of a single cell. All regions above individual cells and both end strips, taken up to the next row boundary, have both sides at least $G$.
+
+
+For $v=\lfloor(n-t)/k^2\rfloor$, find $r,a_r,Y_r$ from these formulas. The lower left corner of the requested tile is
+\[
+ (G+X(v)-rM,\ Y_r)+\text{the position of side }t
+ \text{ inside the Section 11 board}.
+\]
+In particular the first cell starts at $(G,0)$.
+
+\subsection{Position within a board}
+
+Write $x=x_v$. To invert Section 11, write $t-x=\alpha k+\beta$ with $0\le\beta<k$. The column and row are
+\[
+ (a,c)=
+ \begin{cases}
+ (k-1-\alpha,\beta)&t-x\text{ even},\\
+ (k-1-\beta,k-1-\alpha)&t-x\text{ odd}.
+ \end{cases}
+\]
+With $h=\lceil c/2\rceil$ and $l=\lfloor a/2\rfloor$, define
+\[
+ z_c=8G+h+(k+1)h(h-1),\qquad
+ w_a=8G+(k-1)l^2+(2k-1)l .
+\]
+The position relative to the cell's origin is
+\[
+ \left(z_c+ax+\sum_{i=0}^{a-1}r_{ic},\
+        w_a+cx+\sum_{i=0}^{c-1}r_{ai}\right)
+\]
+with $r_{ac}$ from Section 11. Each sum splits into just two arithmetic progressions. For an affine function $A+Bi$ over $L$ indices $\epsilon,\epsilon+2,\ldots,\epsilon+2(L-1)$ its sum is $L(A+B(\epsilon+L-1))$.
+
+Indeed, from row $c$ to row $c+1$ the left offset changes by $r_{0c}-r_{0,c+1}=c(k+1)+1$ for even $c$ and by zero for odd $c$. From column $a$ to column $a+1$ the lower offset changes by zero for even $a$ and by $r_{a0}-r_{a+1,0}=(a+2)k-a-1$ for odd $a$. Summation gives the displayed offsets. Thus these coordinates implement exactly the alignment rule proved in Section 11.
+
+\subsection{Total padding and completion}
+
+Each cell's area in excess of its tiles is at most
+\[
+ (kx_v+17G)^2-k^2x_v^2\le400knG .
+\]
+Thus the excess area in the entire bottom part is bounded by
+\[
+ 400pknG+W(1+8hG+B_0)<E(5565084).
+\]
+The first term is below $E(5565083)$ and the second below $E(5565082)$. The top and bottom together use less than $F/4$ in padding.
+
+Complete the middle as follows. The ordinary sizes in the middle are restricted to $[r_*+1,n_0]$. The interval $(4G,4G+s]$ still fits. Pair the remaining small ordinary tiles with their translates and return the extra interval $[4G+1,4G+r_*]$ at the very end of the staggered list, after the progressions returned in label order. It was allowed for in Section 10. If the upper and lower parts use tile area $V$ and padding $\xi$, then $V\le WH-F$ and the remaining height $H'$ satisfies $WH'=WH-V-\xi\ge F-\xi>0$. The enlarged boards in the middle cost less than $F/4$ extra, giving at most $WH'-F/2$ in total. The shelf bound of Section 12 still holds since $H'\le H$. Start those shelves at height $Y_h$.
+
+All gaps added by this variant are at the top level. The total gap area is exactly $F$ and the lower-level count has not increased beyond its bound. Sections 12--17 apply unchanged. Use the same deterministic remaining choices. Thus all directly specified positions are part of one complete tiling of the stated dimensions.
+
+
+\subsection{Testing two guesses}
+
+These rules compute the very same positions as Section 18.1. A cell index $v$ is already known when the input is a side $t>n_0$. We can find the two ends of its row using integer division and comparisons alone. This is convenient when the integers are stored as short expressions.
+
+Let $r=\lfloor X(v)/M\rfloor$ and $b=b_v$. For the start of the current row set
+\[
+ d=X(v)-rM,\quad j=\lfloor d/b\rfloor,\quad
+ l=\left\lfloor\frac{d-\delta j(j+1)/2}{b}\right\rfloor .
+\]
+The first cell is $v-l$ or $v-l-1$. For the first cell of the \textbf{next} row, if there is one, instead set
+\[
+ d=(r+1)M-X(v)-1,\quad j=\lfloor d/b\rfloor,\quad
+ l=\left\lfloor\frac{d+\delta j(j-1)/2}{b}\right\rfloor .
+\]
+That cell is $v+l+1$ or $v+l+2$. Test candidates by $0\le a<p$, $X(a)\ge L$ and $(a=0\ \text{or}\ X(a-1)<L)$, with the appropriate target $L$. After the final row use $p$.
+
+\textbf{Proof.} For the left end put $s=v-a_r$ and $f(y)=\delta y(y+1)/2$. By taking the previous $s$ cells we get
+\[
+ bs+f(s)\le d<b(s+1)+f(s+1).
+\]
+This also holds when $a_r=0$ because then the first inequality is equality. We have $j\ge s$. The correction using $j$ is at least the one using $s$, and $d-f(j)<b(s+1)$: if $j=s$ this follows from the definition of $j$, otherwise $j\ge s+1$. Moreover
+\[
+ 0\le j-s<1+f(s+1)/b .
+\]
+
+For the right end put $s=a_{r+1}-v-1$ and $g(y)=\delta y(y-1)/2$. The subtraction of 1 in $d$ ensures
+\[
+ bs-g(s)\le d<b(s+1)-g(s+1).
+\]
+Now $j\le s$, $d+g(j)<b(s+1)$ and $0\le s-j<1+g(s)/b$.
+
+On either side $j,s<E(575002)$ by $d<W$ and the per-row cell bound in Section 18.2. Since $\delta<E(1290000)$ and $b>E(2425000)$, we have
+\[
+ |j-s|<E(15007),\qquad
+ \delta |j-s|(j+s+1)/2 < b .
+\]
+The second inequality bounds both $|f(j)-f(s)|$ and $|g(j)-g(s)|$. Thus in each case the corrected numerator is strictly greater than $b(s-1)$ and less than $b(s+1)$. For the left end it is nonnegative since $f(j)\le bj$ by these same size bounds. Consequently $l\le s\le l+1$. The tests give exactly the first index reaching the target. This also proves that the positions in the two ranges of Section 18 take a bounded number of integer arithmetic operations without any square-root operation.
+
+\subsection{Prescribed rectangular patterns}
+
+The directly positioned small squares allow another variation. Take any family of complete rectangular tilings at integer coordinates. Require all their sides as squares to be globally distinct and at most $r_*$. Require both outer dimensions of each pattern to be at most $G$. For each pattern, use the board of its smallest square in the top rows. Put the whole pattern there with its lower left corner at the old position of that square. Give the other boards of its squares back as empty $3G$ by $3G$ rectangles.
+
+For a pattern of width $w$ and height $h$ at $(G,G)$ on its board, use the four rectangles
+\[
+ \begin{array}{cc}
+ (0,0)&(G+w,G)\\
+ (G+w,0)&(3G,G+h)\\
+ (G,G+h)&(3G,3G)\\
+ (0,G)&(G,3G).
+ \end{array}
+\]
+These and the pattern partition the board. Every padding side is at least $G$. The same top tiles are used, so the total gap area does not change. Recompute the gap assignments and the reserve placements. The proof still works.
+
+\section{Sources and scope of the formal proof}
+
+\subsection*{A single tiling}
+
+Section 1 is formalized in Lean 4.37.1. The final theorem in \texttt{Effective.lean} is
+\begin{center}\texttt{PSR.rectangle\_with\_effective\_transfers}\end{center}
+It requires no input hypotheses or coordinate table. It fixes a single pair of integer coordinate functions $(x_k,y_k)$ for the lower left corners of the squares of sides $k=1,\ldots,n$. All squares lie inside the rectangle, their interiors are pairwise disjoint, and their union is the closed rectangle, including its boundary. Real points are represented by Dedekind cuts of the rationals.
+
+\subsection*{Cuts and area transfers}
+
+Lean checks all 8,103 cuts of Section 7. For each transfer, the number of unit cells changing from one side to the other, less the number moving in the opposite direction, equals the prescribed signed area. Across all transfers and both directions, each cell changes sides at most once. An order of net area zero preserves the coordinates of the rectangles on both sides. After any subset of orders, the pieces still cover the frame with disjoint interiors.
+
+\subsection*{Scope}
+
+The formal proof decomposes the area difference differently from Section 16. To ensure a positive transfer, it may subdivide one gap a level lower. It does not establish agreement with every coordinate chosen by the tie-breaking rules of Section 17.1 or verify the formulas for the alternative tiling in Section 18.
+
+The only axioms used by the final theorem are \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}. It assumes no unproved lemma or output of a verification program.
+
+
+\subsection*{Rechecking the formalization}
+On 27 December 2026 two fresh GitHub-hosted Ubuntu 24.04 runners installed the official Lean 4.37.1 release. One built the proof from its archive in the supplied order. The other determined the order from imports and used a separate replay program. Neither reused project build products or caches. Both replayed 7,363 logical declarations in 202 mathematical modules. All 204 compiled objects common to the builds, including the two supplied verification programs, had matching SHA-256 digests.
+
+A second statement, \texttt{Independent.prize}, defines the geometric requirements separately and is derived from the original theorem. A single map sends each side length to a lower left corner. All four conditions refer to this same map. The transitive dependency sets, including their roots, contained 9,899 and 9,936 declarations, respectively. Both used just the three axioms above. Neither depended on an admitted proof, a custom axiom, an unchecked computation or a nonlogical declaration. Both builds used the same official Lean kernel and standard library. These are independent builds of one proof.
+
+The SHA-256 digest of the proof archive is
+\begin{center}\small\ttfamily
+231fb367ecdf189b0c70f530e11f17636fe93a32329ef1a67afe955a4c3329d9
+\end{center}
+The archive is separate from this manuscript. Sections 2--17 specify the construction and its finite checks without requiring the Lean files.
+
+\subsection*{Dependence on earlier constructions}
+We use the staggered grids and signed corners of Sinity~\cite[Sections 3--4]{disjoint} and adapt ideas from the simultaneous dissections, congruence cuts and refinements in Sections 7--12 of the same paper. The geometric input to Section 6 is credited separately in~\cite{data}. For related filling results see~\cite{sizes,strong}. The finite example here uses explicit bounds throughout. In particular, no assertion of fillability beyond an unspecified threshold enters the proof. The integer flow and its geometric realization correct the residual areas within a single frame.
+
+\begin{thebibliography}{9}
+\small\raggedright\setlength{\itemsep}{2pt}
+\bibitem{pegg} E. Pegg Jr., \href{https://www.mathpuzzle.com/prizes.html}{Prize problems}, MathPuzzle, entry on sequentially sized squares.
+\bibitem{trial} B. Trial, discussion of packing squares of sizes $1$ through $n$, in E. Pegg Jr., \href{https://www.mathpuzzle.com/17Dec06.html}{MathPuzzle, 17 December 2006}.
+\bibitem{disjoint} Sinity, \emph{Consecutive squares in disjoint rectangles}, Hexagon \href{https://hexagonmath.org/2612.05604v1}{2612.05604v1} (2026), also \href{https://hexagonmath.org/2612.05604v4}{v4}. Section references are to v1.
+\bibitem{sizes} Sinity, \emph{One square of each size, and other tilings by different squares}, Hexagon \href{https://hexagonmath.org/2612.06070v4}{2612.06070v4} (2026).
+\bibitem{sgall} J. Sgall, J. Balogh, J. B\'ek\'esi, G. D\'osa, L. M. Hvattum and Z. Tuza, \emph{No tiling of the $70\times70$ square with consecutive squares}, Theoretical Computer Science 1060 (2026), 115607, \href{https://doi.org/10.1016/j.tcs.2025.115607}{doi:10.1016/j.tcs.2025.115607}.
+\bibitem{oeis} OEIS Foundation Inc., \href{https://oeis.org/A081287}{The On-Line Encyclopedia of Integer Sequences, A081287}.
+\bibitem{data} S. Anderson, \href{https://squaring.net/sq/ss/spss/o27/spsso27.txt}{catalogues of simple perfect squared squares}, order 27. Data via Sinity, \emph{Consecutive Squares}, \href{https://github.com/Sinity/consecutive-squares/blob/572e1a5866f795a6fadd927f9c0afd4e32866322/paper/astra-pattern-tiles.txt}{coordinate file}, revision \texttt{572e1a5}. See the \href{https://github.com/Sinity/consecutive-squares/blob/572e1a5866f795a6fadd927f9c0afd4e32866322/NOTICE}{notice} and \href{https://www.apache.org/licenses/LICENSE-2.0}{Apache License 2.0}.
+\bibitem{strong} Sinity, \emph{Tilings}, \href{https://github.com/Sinity/tilings/blob/71e79401408b01af95056da318a104cb1392c579/Check/StrongFilling.lean#L26}{strong filling lemma}, \texttt{StrongFilling.lean}, revision \texttt{71e7940}.
+\end{thebibliography}
+\end{document}
+
+% Section 6. Adapted geometric data. The coordinates were converted to ordered
+% side lengths, selected and regrouped. The following NOTICE excerpts concern
+% the data. No source code from the upstream project is included.
+% Consecutive Squares
+% Author: Sinity
+% The geometric input to the finite template checks comes from Stuart Anderson's
+% catalogues of simple perfect squared squares, orders 27, 28 and 29.
+%
+% License for the data in Section 6.
+%                                  Apache License
+%                            Version 2.0, January 2004
+%                         http://www.apache.org/licenses/
+% 
+%    TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+% 
+%    1. Definitions.
+% 
+%       "License" shall mean the terms and conditions for use, reproduction,
+%       and distribution as defined by Sections 1 through 9 of this document.
+% 
+%       "Licensor" shall mean the copyright owner or entity authorized by
+%       the copyright owner that is granting the License.
+% 
+%       "Legal Entity" shall mean the union of the acting entity and all
+%       other entities that control, are controlled by, or are under common
+%       control with that entity. For the purposes of this definition,
+%       "control" means (i) the power, direct or indirect, to cause the
+%       direction or management of such entity, whether by contract or
+%       otherwise, or (ii) ownership of fifty percent (50%) or more of the
+%       outstanding shares, or (iii) beneficial ownership of such entity.
+% 
+%       "You" (or "Your") shall mean an individual or Legal Entity
+%       exercising permissions granted by this License.
+% 
+%       "Source" form shall mean the preferred form for making modifications,
+%       including but not limited to software source code, documentation
+%       source, and configuration files.
+% 
+%       "Object" form shall mean any form resulting from mechanical
+%       transformation or translation of a Source form, including but
+%       not limited to compiled object code, generated documentation,
+%       and conversions to other media types.
+% 
+%       "Work" shall mean the work of authorship, whether in Source or
+%       Object form, made available under the License, as indicated by a
+%       copyright notice that is included in or attached to the work
+%       (an example is provided in the Appendix below).
+% 
+%       "Derivative Works" shall mean any work, whether in Source or Object
+%       form, that is based on (or derived from) the Work and for which the
+%       editorial revisions, annotations, elaborations, or other modifications
+%       represent, as a whole, an original work of authorship. For the purposes
+%       of this License, Derivative Works shall not include works that remain
+%       separable from, or merely link (or bind by name) to the interfaces of,
+%       the Work and Derivative Works thereof.
+% 
+%       "Contribution" shall mean any work of authorship, including
+%       the original version of the Work and any modifications or additions
+%       to that Work or Derivative Works thereof, that is intentionally
+%       submitted to Licensor for inclusion in the Work by the copyright owner
+%       or by an individual or Legal Entity authorized to submit on behalf of
+%       the copyright owner. For the purposes of this definition, "submitted"
+%       means any form of electronic, verbal, or written communication sent
+%       to the Licensor or its representatives, including but not limited to
+%       communication on electronic mailing lists, source code control systems,
+%       and issue tracking systems that are managed by, or on behalf of, the
+%       Licensor for the purpose of discussing and improving the Work, but
+%       excluding communication that is conspicuously marked or otherwise
+%       designated in writing by the copyright owner as "Not a Contribution."
+% 
+%       "Contributor" shall mean Licensor and any individual or Legal Entity
+%       on behalf of whom a Contribution has been received by Licensor and
+%       subsequently incorporated within the Work.
+% 
+%    2. Grant of Copyright License. Subject to the terms and conditions of
+%       this License, each Contributor hereby grants to You a perpetual,
+%       worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+%       copyright license to reproduce, prepare Derivative Works of,
+%       publicly display, publicly perform, sublicense, and distribute the
+%       Work and such Derivative Works in Source or Object form.
+% 
+%    3. Grant of Patent License. Subject to the terms and conditions of
+%       this License, each Contributor hereby grants to You a perpetual,
+%       worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+%       (except as stated in this section) patent license to make, have made,
+%       use, offer to sell, sell, import, and otherwise transfer the Work,
+%       where such license applies only to those patent claims licensable
+%       by such Contributor that are necessarily infringed by their
+%       Contribution(s) alone or by combination of their Contribution(s)
+%       with the Work to which such Contribution(s) was submitted. If You
+%       institute patent litigation against any entity (including a
+%       cross-claim or counterclaim in a lawsuit) alleging that the Work
+%       or a Contribution incorporated within the Work constitutes direct
+%       or contributory patent infringement, then any patent licenses
+%       granted to You under this License for that Work shall terminate
+%       as of the date such litigation is filed.
+% 
+%    4. Redistribution. You may reproduce and distribute copies of the
+%       Work or Derivative Works thereof in any medium, with or without
+%       modifications, and in Source or Object form, provided that You
+%       meet the following conditions:
+% 
+%       (a) You must give any other recipients of the Work or
+%           Derivative Works a copy of this License; and
+% 
+%       (b) You must cause any modified files to carry prominent notices
+%           stating that You changed the files; and
+% 
+%       (c) You must retain, in the Source form of any Derivative Works
+%           that You distribute, all copyright, patent, trademark, and
+%           attribution notices from the Source form of the Work,
+%           excluding those notices that do not pertain to any part of
+%           the Derivative Works; and
+% 
+%       (d) If the Work includes a "NOTICE" text file as part of its
+%           distribution, then any Derivative Works that You distribute must
+%           include a readable copy of the attribution notices contained
+%           within such NOTICE file, excluding those notices that do not
+%           pertain to any part of the Derivative Works, in at least one
+%           of the following places: within a NOTICE text file distributed
+%           as part of the Derivative Works; within the Source form or
+%           documentation, if provided along with the Derivative Works; or,
+%           within a display generated by the Derivative Works, if and
+%           wherever such third-party notices normally appear. The contents
+%           of the NOTICE file are for informational purposes only and
+%           do not modify the License. You may add Your own attribution
+%           notices within Derivative Works that You distribute, alongside
+%           or as an addendum to the NOTICE text from the Work, provided
+%           that such additional attribution notices cannot be construed
+%           as modifying the License.
+% 
+%       You may add Your own copyright statement to Your modifications and
+%       may provide additional or different license terms and conditions
+%       for use, reproduction, or distribution of Your modifications, or
+%       for any such Derivative Works as a whole, provided Your use,
+%       reproduction, and distribution of the Work otherwise complies with
+%       the conditions stated in this License.
+% 
+%    5. Submission of Contributions. Unless You explicitly state otherwise,
+%       any Contribution intentionally submitted for inclusion in the Work
+%       by You to the Licensor shall be under the terms and conditions of
+%       this License, without any additional terms or conditions.
+%       Notwithstanding the above, nothing herein shall supersede or modify
+%       the terms of any separate license agreement you may have executed
+%       with Licensor regarding such Contributions.
+% 
+%    6. Trademarks. This License does not grant permission to use the trade
+%       names, trademarks, service marks, or product names of the Licensor,
+%       except as required for reasonable and customary use in describing the
+%       origin of the Work and reproducing the content of the NOTICE file.
+% 
+%    7. Disclaimer of Warranty. Unless required by applicable law or
+%       agreed to in writing, Licensor provides the Work (and each
+%       Contributor provides its Contributions) on an "AS IS" BASIS,
+%       WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+%       implied, including, without limitation, any warranties or conditions
+%       of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+%       PARTICULAR PURPOSE. You are solely responsible for determining the
+%       appropriateness of using or redistributing the Work and assume any
+%       risks associated with Your exercise of permissions under this License.
+% 
+%    8. Limitation of Liability. In no event and under no legal theory,
+%       whether in tort (including negligence), contract, or otherwise,
+%       unless required by applicable law (such as deliberate and grossly
+%       negligent acts) or agreed to in writing, shall any Contributor be
+%       liable to You for damages, including any direct, indirect, special,
+%       incidental, or consequential damages of any character arising as a
+%       result of this License or out of the use or inability to use the
+%       Work (including but not limited to damages for loss of goodwill,
+%       work stoppage, computer failure or malfunction, or any and all
+%       other commercial damages or losses), even if such Contributor
+%       has been advised of the possibility of such damages.
+% 
+%    9. Accepting Warranty or Additional Liability. While redistributing
+%       the Work or Derivative Works thereof, You may choose to offer,
+%       and charge a fee for, acceptance of support, warranty, indemnity,
+%       or other liability obligations and/or rights consistent with this
+%       License. However, in accepting such obligations, You may act only
+%       on Your own behalf and on Your sole responsibility, not on behalf
+%       of any other Contributor, and only if You agree to indemnify,
+%       defend, and hold each Contributor harmless for any liability
+%       incurred by, or claims asserted against, such Contributor by reason
+%       of your accepting any such warranty or additional liability.
+% 
+%    END OF TERMS AND CONDITIONS
+% 
+%    APPENDIX: How to apply the Apache License to your work.
+% 
+%       To apply the Apache License to your work, attach the following
+%       boilerplate notice, with the fields enclosed by brackets "[]"
+%       replaced with your own identifying information. (Don't include
+%       the brackets!)  The text should be enclosed in the appropriate
+%       comment syntax for the file format. We also recommend that a
+%       file or class name and description of purpose be included on the
+%       same "printed page" as the copyright notice for easier
+%       identification within third-party archives.
+% 
+%    Copyright [yyyy] [name of copyright owner]
+% 
+%    Licensed under the Apache License, Version 2.0 (the "License");
+%    you may not use this file except in compliance with the License.
+%    You may obtain a copy of the License at
+% 
+%        http://www.apache.org/licenses/LICENSE-2.0
+% 
+%    Unless required by applicable law or agreed to in writing, software
+%    distributed under the License is distributed on an "AS IS" BASIS,
+%    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+%    See the License for the specific language governing permissions and
+%    limitations under the License.

@@ -1,0 +1,69 @@
+name: Verify the rectangle proof
+run-name: PSR-68 r1 · two clean Lean builds
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Lean 4.37.1 / ${{ matrix.lane }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [bundle, independent]
+    steps:
+      - name: Require a fresh GitHub-hosted Linux runner on main
+        shell: bash
+        env:
+          HOST: ${{ runner.environment }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          test "$HOST" = github-hosted
+          test "$RUNNER_OS/$RUNNER_ARCH" = Linux/X64
+          temp="$RUNNER_TEMP"
+          test ! -e "$temp/psr-check"
+          mkdir -p "$temp/psr-check/logs"
+
+      - name: Check out the exact dispatch commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultBranch
+          GIT_CONFIG_VALUE_0: main
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          show-progress: false
+
+      - name: Verify inputs, install Lean and check the proof
+        timeout-minutes: 46
+        shell: bash
+        env:
+          LANE: ${{ matrix.lane }}
+        run: |
+          set -euo pipefail
+          temp="$RUNNER_TEMP"
+          out="$temp/psr-check/logs"
+          bash audit/host.sh 2>&1 | tee "$out/session.log"
+          test -s "$out/report.json"
+          if grep -Eiq '(^|[[:space:]])(warning|error|fatal)(\[[^]]*\])?:|^::warning' "$out/session.log"; then
+            echo "Unresolved diagnostic in the session log" >&2
+            exit 1
+          fi
+
+      - name: Preserve complete logs even on failure
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: lean-${{ matrix.lane }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/psr-check/logs/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 6
